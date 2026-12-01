@@ -35,6 +35,20 @@ function App() {
     });
   }
 
+  function toggleTask(task: Task) {
+    fetch(`${API_URL}/tasks/${task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: task.title, done: !task.done }),
+    }).then(() => loadTasks());
+  }
+
+  function deleteTask(id: number) {
+    fetch(`${API_URL}/tasks/${id}`, { method: "DELETE" }).then(() =>
+      loadTasks()
+    );
+  }
+
   return (
     <div style={{ maxWidth: 500, margin: "40px auto" }}>
       <h1>Mes tâches</h1>
@@ -49,7 +63,13 @@ function App() {
       <ul>
         {tasks.map((task) => (
           <li key={task.id}>
-            {task.done ? "✅" : "⬜"} {task.title}
+            <input
+              type="checkbox"
+              checked={task.done}
+              onChange={() => toggleTask(task)}
+            />{" "}
+            {task.title}{" "}
+            <button onClick={() => deleteTask(task.id)}>Supprimer</button>
           </li>
         ))}
       </ul>
