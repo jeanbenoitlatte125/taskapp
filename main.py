@@ -7,6 +7,11 @@ from models import TaskDB
 
 app = FastAPI()
 
+from database import engine, Base
+import models
+
+Base.metadata.create_all(bind=engine)
+
 from fastapi.middleware.cors import CORSMiddleware
 
 app.add_middleware(
