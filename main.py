@@ -1,18 +1,17 @@
+import os
+
 from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from google import genai
 
-from database import SessionLocal
+from database import SessionLocal, engine, Base
 from models import TaskDB
-
-app = FastAPI()
-
-from database import engine, Base
-import models
 
 Base.metadata.create_all(bind=engine)
 
-from fastapi.middleware.cors import CORSMiddleware
+app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
@@ -77,3 +76,24 @@ def delete_task(task_id: int, db: Session = Depends(get_db)):
     db.delete(task)
     db.commit()
     return {"message": "Tâche supprimée"}
+
+
+@app.get("/summarize")
+def summarize_tasks(db: Session = Depends(get_db)):
+    tasks = db.query(TaskDB).all()
+    if not tasks:
+        return {"summary": "Aucune tâche à résumer."}
+
+    liste = "\n".join(
+        f"- {t.title} ({'terminée' if t.done else 'à faire'})" for t in tasks
+    )
+
+    try:
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        reponse = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=f"Résume cette liste de tâches en 2 phrases et dis par quoi commencer :\n{liste}",
+        )
+        return {"summary": reponse.text}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Erreur du service IA : {e}")
