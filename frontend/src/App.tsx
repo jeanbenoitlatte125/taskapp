@@ -6,11 +6,12 @@ type Task = {
   done: boolean;
 };
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "http://127.0.0.1:8010";
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
 
   function loadTasks() {
     fetch(`${API_URL}/tasks`)
@@ -49,6 +50,14 @@ function App() {
     );
   }
 
+  function summarize() {
+    setSummary("Résumé en cours...");
+    fetch(`${API_URL}/summarize`)
+      .then((response) => response.json())
+      .then((data) => setSummary(data.summary ?? data.detail))
+      .catch(() => setSummary("Erreur : impossible de joindre l'API."));
+  }
+
   return (
     <div style={{ maxWidth: 500, margin: "40px auto" }}>
       <h1>Mes tâches</h1>
@@ -73,6 +82,9 @@ function App() {
           </li>
         ))}
       </ul>
+
+      <button onClick={summarize}>Résumer avec l'IA</button>
+      <p>{summary}</p>
     </div>
   );
 }
